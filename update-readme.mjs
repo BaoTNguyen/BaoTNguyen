@@ -13,6 +13,8 @@ const gh = async (path, init) => {
 const q = `{ user(login: "${USER}") { pinnedItems(first: 6, types: REPOSITORY) { nodes { ... on Repository { name } } } } }`;
 const pins = (await gh('/graphql', { method: 'POST', body: JSON.stringify({ query: q }) })).data.user.pinnedItems.nodes.map((n) => n.name);
 
+if (!pins.length) { console.log('No pinned repos; README left as is.'); process.exit(0); }
+
 const latest = [];
 for (const repo of pins) {
   const commits = await gh(`/repos/${USER}/${repo}/commits?per_page=20`);
@@ -30,6 +32,5 @@ const readme = readFileSync('README.md', 'utf8');
 const markers = /(<!-- activity starts -->)[\s\S]*?(<!-- activity ends -->)/;
 if (!markers.test(readme)) throw new Error('activity markers missing from README.md');
 const next = readme.replace(markers, `$1\n${md}\n$2`);
-// ponytail: an empty pin list writes an empty block; GitHub shows "Popular repositories" then anyway.
 writeFileSync('README.md', next);
 console.log(md || '(no pinned repos)');
